@@ -1,0 +1,357 @@
+<html lang="zh-CN"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>龙英休闲娱乐</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/qrcode.js/lib/qrcode.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3B82F6',
+                        secondary: '#10B981',
+                        accent: '#F59E0B',
+                        dark: '#1F2937',
+                        light: '#F3F4F6'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .card-hover {
+                @apply transition-all duration-300 hover:shadow-lg hover:scale-105;
+            }
+            .btn-primary {
+                @apply bg-primary text-white px-6 py-3 rounded-lg font-medium hover:bg-blue-600 transition-colors;
+            }
+            .section-title {
+                @apply text-2xl md:text-3xl font-bold mb-6 text-dark;
+            }
+            .marquee-container {
+                @apply relative overflow-hidden;
+            }
+            .marquee-content {
+                @apply whitespace-nowrap inline-block animate-marquee;
+            }
+        }
+        
+        @keyframes marquee {
+            0% {
+                transform: translateX(100%);
+            }
+            100% {
+                transform: translateX(-100%);
+            }
+        }
+        
+        .animate-marquee {
+            animation: marquee 30s linear infinite;
+        }
+    </style>
+</head>
+<body class="bg-light min-h-screen">
+    <!-- 设置模态框 -->
+    <div id="settingsModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center">
+        <div class="bg-white rounded-xl p-8 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold">页面设置</h2>
+                <button id="closeSettings" class="text-gray-500 hover:text-gray-700 text-2xl">×</button>
+            </div>
+            <form id="settingsForm">
+                <div class="mb-4">
+                    <label class="block text-gray-700 mb-2">页面标题</label>
+                    <input type="text" id="pageTitle" class="w-full px-4 py-2 border rounded-lg" value="龙英休闲娱乐">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-700 mb-2">店铺简介</label>
+                    <textarea id="shopDescription" class="w-full px-4 py-2 border rounded-lg h-24">龙英休闲娱乐是一家集麻将、桌游、游戏于一体的综合性娱乐场所，提供舒适的环境和丰富的娱乐项目，是朋友聚会、家庭娱乐的理想选择。</textarea>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-700 mb-2">主色调</label>
+                    <input type="color" id="primaryColor" class="w-16 h-16 rounded-lg" value="#3B82F6">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-700 mb-2">背景图片</label>
+                    <input type="text" id="backgroundImage" class="w-full px-4 py-2 border rounded-lg" placeholder="输入背景图片URL">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-700 mb-2">字体</label>
+                    <select id="fontFamily" class="w-full px-4 py-2 border rounded-lg">
+                        <option value="Inter, system-ui, sans-serif">默认字体</option>
+                        <option value="Arial, sans-serif">Arial</option>
+                        <option value="Helvetica, sans-serif">Helvetica</option>
+                        <option value="Georgia, serif">Georgia</option>
+                        <option value="Times New Roman, serif">Times New Roman</option>
+                    </select>
+                </div>
+                <div class="flex justify-end">
+                    <button type="submit" class="btn-primary">保存设置</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 二维码模态框 -->
+    <div id="qrcodeModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center">
+        <div class="bg-white rounded-xl p-8 max-w-md w-full text-center">
+            <h2 class="text-2xl font-bold mb-6">扫码访问</h2>
+            <div class="mb-6">
+                <div id="qrcodeContainer" class="mx-auto" style="width: 200px; height: 200px;"></div>
+            </div>
+            <p class="text-gray-600 mb-4">使用手机扫描上方二维码即可在手机上访问本页面</p>
+            <button id="closeQrcode" class="btn-primary">关闭</button>
+        </div>
+    </div>
+
+    <!-- 密码验证模态框 -->
+    <div id="passwordModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center">
+        <div class="bg-white rounded-xl p-8 max-w-md w-full">
+            <h2 class="text-2xl font-bold mb-6">请输入管理员密码</h2>
+            <input type="password" id="adminPassword" class="w-full px-4 py-3 border rounded-lg mb-4" placeholder="输入密码">
+            <div class="flex justify-between">
+                <button id="cancelPassword" class="px-6 py-2 border rounded-lg hover:bg-gray-100">取消</button>
+                <button id="confirmPassword" class="btn-primary">确认</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 滚动字幕 -->
+    <div class="bg-primary text-white py-2 overflow-hidden">
+        <div class="marquee-container">
+            <div class="marquee-content">
+                🎉 热烈祝贺本店麻将比赛圆满结束！张三获得冠军！ 🎉 每周六晚上8点举行桌游比赛，欢迎报名参加！ 🎉 新到多款热门游戏，快来体验！ 🎉
+            </div>
+        </div>
+    </div>
+
+    <!-- 页面内容 -->
+    <div class="container mx-auto px-4 py-8">
+        <!-- 店铺名称 -->
+        <header class="text-center mb-8">
+            <h1 id="pageTitleDisplay" class="text-4xl md:text-5xl font-bold text-primary mb-4">龙英休闲娱乐</h1>
+            <div class="w-24 h-1 bg-primary mx-auto mb-6"></div>
+        </header>
+
+        <!-- 店铺简介 -->
+        <section class="mb-12 bg-white rounded-xl p-8 shadow-md">
+            <p id="shopDescriptionDisplay" class="text-gray-700 text-lg leading-relaxed">
+                龙英休闲娱乐是一家集麻将、桌游、游戏于一体的综合性娱乐场所，提供舒适的环境和丰富的娱乐项目，是朋友聚会、家庭娱乐的理想选择。
+            </p>
+        </section>
+
+        <!-- 分类导航 -->
+        <section class="mb-12">
+            <h2 class="section-title text-center">娱乐项目</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                <!-- 麻将分类 -->
+                <div class="bg-white rounded-xl overflow-hidden shadow-md card-hover">
+                    <div class="h-48 bg-blue-100 flex items-center justify-center">
+                        <i class="fa fa-trophy text-6xl text-primary"></i>
+                    </div>
+                    <div class="p-6">
+                        <h3 class="text-xl font-bold mb-3" style="font-size: 32px;">麻将</h3>
+                        <p class="text-gray-600 mb-4">提供多种麻将桌和舒适的环境，适合各类麻将爱好者。</p>
+                        <a href="mahjong.html" class="btn-primary block text-center">查看详情</a>
+                    </div>
+                </div>
+
+                <!-- 桌游分类 -->
+                <div class="bg-white rounded-xl overflow-hidden shadow-md card-hover">
+                    <div class="h-48 bg-green-100 flex items-center justify-center">
+                        <i class="fa fa-gamepad text-6xl text-secondary"></i>
+                    </div>
+                    <div class="p-6">
+                        <h3 class="text-xl font-bold mb-3" style="font-size: 32px;">桌游</h3>
+                        <p class="text-gray-600 mb-4">丰富多样的桌游选择，适合朋友聚会和团队建设。</p>
+                        <a href="boardgames.html" class="bg-secondary text-white px-6 py-3 rounded-lg font-medium hover:bg-green-600 transition-colors block text-center">查看详情</a>
+                    </div>
+                </div>
+
+                <!-- 游戏分类 -->
+                <div class="bg-white rounded-xl overflow-hidden shadow-md card-hover">
+                    <div class="h-48 bg-yellow-100 flex items-center justify-center">
+                        <i class="fa fa-computer text-6xl text-accent"></i>
+                    </div>
+                    <div class="p-6">
+                        <h3 class="text-xl font-bold mb-3" style="font-size: 32px;">游戏</h3>
+                        <p class="text-gray-600 mb-4">提供各类电子游戏设备，包括主机游戏和电脑游戏。</p>
+                        <a href="games.html" class="bg-accent text-white px-6 py-3 rounded-lg font-medium hover:bg-yellow-600 transition-colors block text-center">查看详情</a>
+                    </div>
+                </div>
+
+                <!-- 比赛分类 -->
+                <div class="bg-white rounded-xl overflow-hidden shadow-md card-hover">
+                    <div class="h-48 bg-purple-100 flex items-center justify-center">
+                        <i class="fa fa-flag-checkered text-6xl text-purple-600"></i>
+                    </div>
+                    <div class="p-6">
+                        <h3 class="text-xl font-bold mb-3" style="font-size: 32px;">比赛</h3>
+                        <p class="text-gray-600 mb-4">最新比赛信息、成绩公告和排名榜单，欢迎查看。</p>
+                        <a href="competition.html" class="bg-purple-600 text-white px-6 py-3 rounded-lg font-medium hover:bg-purple-700 transition-colors block text-center">查看详情</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 底部信息 -->
+        <footer class="text-center text-gray-600 mt-12">
+            <p>© 2025 龙英休闲娱乐. 保留所有权利.</p>
+        </footer>
+    </div>
+
+    <!-- 设置按钮 -->
+    <button id="settingsButton" class="fixed bottom-8 right-8 w-16 h-16 rounded-full bg-gray-800 text-white flex items-center justify-center shadow-lg hover:bg-gray-700 transition-colors">
+        <i class="fa fa-cog text-2xl"></i>
+    </button>
+
+    <!-- 二维码按钮 -->
+    <button id="qrcodeButton" class="fixed bottom-8 left-8 w-16 h-16 rounded-full bg-primary text-white flex items-center justify-center shadow-lg hover:bg-blue-600 transition-colors">
+        <i class="fa fa-qrcode text-2xl"></i>
+    </button>
+
+    <script>
+        // 页面加载时应用保存的设置
+        document.addEventListener('DOMContentLoaded', function() {
+            const savedSettings = JSON.parse(localStorage.getItem('pageSettings')) || {};
+            
+            if (savedSettings.pageTitle) {
+                document.getElementById('pageTitleDisplay').textContent = savedSettings.pageTitle;
+                document.title = savedSettings.pageTitle;
+                document.getElementById('pageTitle').value = savedSettings.pageTitle;
+            }
+            
+            if (savedSettings.shopDescription) {
+                document.getElementById('shopDescriptionDisplay').textContent = savedSettings.shopDescription;
+                document.getElementById('shopDescription').value = savedSettings.shopDescription;
+            }
+            
+            if (savedSettings.primaryColor) {
+                document.documentElement.style.setProperty('--primary-color', savedSettings.primaryColor);
+                document.getElementById('primaryColor').value = savedSettings.primaryColor;
+                document.querySelectorAll('.btn-primary').forEach(btn => {
+                    btn.style.backgroundColor = savedSettings.primaryColor;
+                });
+                document.querySelector('.w-24.h-1').style.backgroundColor = savedSettings.primaryColor;
+            }
+            
+            if (savedSettings.backgroundImage) {
+                document.body.style.backgroundImage = `url(${savedSettings.backgroundImage})`;
+                document.body.style.backgroundSize = 'cover';
+                document.body.style.backgroundAttachment = 'fixed';
+                document.getElementById('backgroundImage').value = savedSettings.backgroundImage;
+            }
+            
+            if (savedSettings.fontFamily) {
+                document.body.style.fontFamily = savedSettings.fontFamily;
+                document.getElementById('fontFamily').value = savedSettings.fontFamily;
+            }
+        });
+
+        // 设置按钮点击事件
+        document.getElementById('settingsButton').addEventListener('click', function() {
+            document.getElementById('passwordModal').classList.remove('hidden');
+        });
+
+        // 二维码按钮点击事件
+        document.getElementById('qrcodeButton').addEventListener('click', function() {
+            // 生成当前页面URL的二维码
+            const currentUrl = window.location.href;
+            const qrcodeContainer = document.getElementById('qrcodeContainer');
+            
+            // 清空容器
+            qrcodeContainer.innerHTML = '';
+            
+            // 生成二维码
+            new QRCode(qrcodeContainer, {
+                text: currentUrl,
+                width: 200,
+                height: 200,
+                colorDark: "#000000",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.H
+            });
+            
+            // 显示二维码模态框
+            document.getElementById('qrcodeModal').classList.remove('hidden');
+        });
+
+        // 取消密码验证
+        document.getElementById('cancelPassword').addEventListener('click', function() {
+            document.getElementById('passwordModal').classList.add('hidden');
+            document.getElementById('adminPassword').value = '';
+        });
+
+        // 确认密码验证
+        document.getElementById('confirmPassword').addEventListener('click', function() {
+            const password = document.getElementById('adminPassword').value;
+            if (password === '0000') {
+                document.getElementById('passwordModal').classList.add('hidden');
+                document.getElementById('settingsModal').classList.remove('hidden');
+            } else {
+                alert('密码错误，请重试！');
+            }
+            document.getElementById('adminPassword').value = '';
+        });
+
+        // 关闭设置模态框
+        document.getElementById('closeSettings').addEventListener('click', function() {
+            document.getElementById('settingsModal').classList.add('hidden');
+        });
+
+        // 关闭二维码模态框
+        document.getElementById('closeQrcode').addEventListener('click', function() {
+            document.getElementById('qrcodeModal').classList.add('hidden');
+        });
+
+        // 保存设置
+        document.getElementById('settingsForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const settings = {
+                pageTitle: document.getElementById('pageTitle').value,
+                shopDescription: document.getElementById('shopDescription').value,
+                primaryColor: document.getElementById('primaryColor').value,
+                backgroundImage: document.getElementById('backgroundImage').value,
+                fontFamily: document.getElementById('fontFamily').value
+            };
+            
+            // 保存到本地存储
+            localStorage.setItem('pageSettings', JSON.stringify(settings));
+            
+            // 应用设置
+            document.getElementById('pageTitleDisplay').textContent = settings.pageTitle;
+            document.title = settings.pageTitle;
+            document.getElementById('shopDescriptionDisplay').textContent = settings.shopDescription;
+            
+            document.documentElement.style.setProperty('--primary-color', settings.primaryColor);
+            document.querySelectorAll('.btn-primary').forEach(btn => {
+                btn.style.backgroundColor = settings.primaryColor;
+            });
+            document.querySelector('.w-24.h-1').style.backgroundColor = settings.primaryColor;
+            
+            if (settings.backgroundImage) {
+                document.body.style.backgroundImage = `url(${settings.backgroundImage})`;
+                document.body.style.backgroundSize = 'cover';
+                document.body.style.backgroundAttachment = 'fixed';
+            } else {
+                document.body.style.backgroundImage = '';
+            }
+            
+            document.body.style.fontFamily = settings.fontFamily;
+            
+            document.getElementById('settingsModal').classList.add('hidden');
+            alert('设置已保存！');
+        });
+    </script>
+
+</body></html>
